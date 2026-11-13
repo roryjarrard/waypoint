@@ -1,7 +1,30 @@
 import { createSchema } from "graphql-yoga";
 import { GraphQLError } from "graphql";
+import { Prisma } from "@/generated/prisma/client";
 import type { GraphQLContext } from "./context";
 import type { Project } from "../types";
+
+function parseTaskDueDate(value: string | null | undefined): Date | null {
+  if (value == null) return null;
+
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value) && !value.startsWith("0000-")) {
+    const date = new Date(`${value}T00:00:00.000Z`);
+
+    if (
+      !Number.isNaN(date.getTime()) &&
+      date.toISOString().slice(0, 10) === value
+    ) {
+      return date;
+    }
+  }
+
+  throw new GraphQLError(
+    "Due date must be a valid date in YYYY-MM-DD format.",
+    {
+      extensions: { code: "BAD_USER_INPUT" },
+    },
+  );
+}
 
 export const schema = createSchema<GraphQLContext>({
   typeDefs: /* GraphQL */ `
@@ -20,8 +43,23 @@ export const schema = createSchema<GraphQLContext>({
       description: String
     }
 
+    enum TaskPriorityInput {
+      LOW
+      MEDIUM
+      HIGH
+    }
+
+    input CreateTaskInput {
+      projectId: ID!
+      title: String!
+      description: String
+      priority: TaskPriorityInput
+      dueDate: String
+    }
+
     type Mutation {
       createProject(input: CreateProjectInput!): Project!
+      createTask(input: CreateTaskInput!): Task!
       updateProject(id: ID!, input: UpdateProjectInput!): Project!
       deleteProject(id: ID!): Boolean!
     }
@@ -145,6 +183,60 @@ export const schema = createSchema<GraphQLContext>({
         }
 
         return true;
+      },
+
+      createTask: async (
+        _parent,
+        args: {
+          input: {
+            projectId: string;
+            title: string;
+            description?: string | null;
+            priority?: "LOW" | "MEDIUM" | "HIGH" | null;
+            dueDate?: string | null;
+          };
+        },
+        context,
+      ) => {
+        const { projectId, priority, dueDate: dueDateInput } = args.input;
+        const title = args.input.title.trim();
+        const description = args.input.description?.trim() || null;
+
+        if (!title || title.length > 120) {
+          throw new GraphQLError("Task title must be 1-120 characters.", {
+            extensions: { code: "BAD_USER_INPUT" },
+          });
+        }
+
+        if (description && description.length > 500) {
+          throw new GraphQLError(
+            "Description must be at most 500 characters.",
+            {
+              extensions: { code: "BAD_USER_INPUT" },
+            },
+          );
+        }
+
+        const dueDate = parseTaskDueDate(dueDateInput);
+
+        try {
+          return await context.dataAccess.createTask(context.userId, {
+            projectId,
+            title,
+            description,
+            ...(priority != null ? { priority } : {}),
+            dueDate,
+          });
+        } catch (err) {
+          if (
+            err instanceof Prisma.PrismaClientKnownRequestError &&
+            (err.code === "P2025" || err.code === "P2018")
+          ) {
+            throw new GraphQLError("Project not found.", {
+              extensions: { code: "NOT_FOUND" },
+            });
+          }
+        }
       },
     },
     Query: {

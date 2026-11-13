@@ -75,6 +75,31 @@ export async function createProject(
   return mapProject(project);
 }
 
+export async function createTask(
+  ownerId: string,
+  input: {
+    projectId: string;
+    title: string;
+    description?: string | null;
+    priority?: PrismaTask["priority"];
+    dueDate?: Date | null;
+  },
+): Promise<Task> {
+  const task = await prisma.task.create({
+    data: {
+      project: {
+        connect: { id: input.projectId, ownerId },
+      },
+      title: input.title,
+      description: input.description ?? null,
+      ...(input.priority !== undefined ? { priority: input.priority } : {}),
+      dueDate: input.dueDate ?? null,
+    },
+  });
+
+  return mapTask(task);
+}
+
 export async function getProjectByIdForOwner(
   ownerId: string,
   projectId: string,

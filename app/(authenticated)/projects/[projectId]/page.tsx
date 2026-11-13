@@ -9,12 +9,71 @@ import {
   getProjectByIdForOwner,
   getTasksByProjectIdForOwner,
 } from "@/lib/data";
+import { CreateTaskForm } from "@/components/CreateTaskForm";
+import { schema } from "@/lib/graphql/schema";
+import { createGraphQLContext } from "@/lib/graphql/context";
+import { graphql } from "graphql";
+import { revalidatePath } from "next/cache";
 
 export default async function ProjectDetailPage({
   params,
 }: PageProps<"/projects/[projectId]">) {
   const { projectId } = await params;
-  console.log(projectId);
+  const projectPath = `/projects/${projectId}`;
+
+  async function createTaskAction(
+    _previousState: { error: string | null },
+    formData: FormData,
+  ): Promise<{ error: string | null }> {
+    "use server";
+
+    const title = formData.get("title");
+    const description = formData.get("description");
+    const priority = formData.get("priority");
+    const dueDate = formData.get("dueDate");
+
+    if (
+      typeof title !== "string" ||
+      typeof description !== "string" ||
+      typeof dueDate !== "string" ||
+      (priority !== "LOW" && priority !== "MEDIUM" && priority !== "HIGH")
+    ) {
+      return { error: "Invalid task form submission." };
+    }
+
+    const result = await graphql({
+      schema,
+      source: `mutation CreateTask($input: CreateTaskInput!) {
+        createTask(input: $input) { id }
+      }`,
+      variableValues: {
+        input: {
+          projectId,
+          title,
+          description,
+          priority,
+          dueDate: dueDate || null,
+        },
+      },
+      contextValue: await createGraphQLContext(),
+    });
+
+    const error = result.errors?.[0];
+
+    if (error) {
+      const code = error.extensions.code;
+
+      if (code === "BAD_USER_INPUT" || code === "NOT_FOUND") {
+        return { error: error.message };
+      }
+
+      return { error: "Could not create the task. Please try again." };
+    }
+
+    revalidatePath(projectPath);
+    return { error: null };
+  }
+
   const user = await getCurrentUser();
 
   if (!user) {
@@ -22,7 +81,6 @@ export default async function ProjectDetailPage({
     redirect(`/login?returnTo=${returnTo}`);
   }
 
-  console.log("user id", user.id);
   const project = await getProjectByIdForOwner(user.id, projectId);
 
   if (!project) {
@@ -51,9 +109,12 @@ export default async function ProjectDetailPage({
         </div>
 
         <section className="flex flex-col gap-4">
-          <h2 className="text-lg font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
-            Tasks
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+              Tasks
+            </h2>
+            <CreateTaskForm action={createTaskAction} />
+          </div>
 
           {projectTasks.length === 0 ? (
             <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -85,6 +146,7 @@ export default async function ProjectDetailPage({
                         month: "short",
                         day: "numeric",
                         year: "numeric",
+                        timeZone: "UTC",
                       })}
                     </p>
                   )}

@@ -5,6 +5,7 @@ import { GraphQLError } from "graphql";
 import { getCurrentUser } from "@/lib/auth/get-current-user";
 import {
   createProject,
+  createTask,
   updateProjectForOwner,
   getProjectByIdForOwner,
   getProjectsByOwnerId,
@@ -14,6 +15,7 @@ import {
 
 export type GraphQLDataAccess = {
   createProject: typeof createProject;
+  createTask: typeof createTask;
   updateProjectForOwner: typeof updateProjectForOwner;
   getProjectsByOwnerId: typeof getProjectsByOwnerId;
   getProjectByIdForOwner: typeof getProjectByIdForOwner;
@@ -41,6 +43,7 @@ export async function createGraphQLContext(): Promise<GraphQLContext> {
     userId: user.id,
     dataAccess: {
       createProject,
+      createTask,
       updateProjectForOwner,
       getProjectsByOwnerId,
       getProjectByIdForOwner,
