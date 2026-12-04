@@ -14,6 +14,7 @@ import { schema } from "@/lib/graphql/schema";
 import { createGraphQLContext } from "@/lib/graphql/context";
 import { graphql } from "graphql";
 import { revalidatePath } from "next/cache";
+import { EditTaskForm } from "@/components/EditTaskForm";
 
 export default async function ProjectDetailPage({
   params,
@@ -68,6 +69,63 @@ export default async function ProjectDetailPage({
       }
 
       return { error: "Could not create the task. Please try again." };
+    }
+
+    revalidatePath(projectPath);
+    return { error: null };
+  }
+
+  async function updateTaskAction(
+    taskId: string,
+    _previousState: { error: string | null },
+    formData: FormData,
+  ): Promise<{ error: string | null }> {
+    "use server";
+
+    const title = formData.get("title");
+    const description = formData.get("description");
+    const status = formData.get("status");
+    const priority = formData.get("priority");
+    const dueDate = formData.get("dueDate");
+
+    if (
+      typeof title !== "string" ||
+      typeof description !== "string" ||
+      typeof dueDate !== "string" ||
+      (status !== "TODO" && status !== "IN_PROGRESS" && status !== "DONE") ||
+      (priority !== "LOW" && priority !== "MEDIUM" && priority !== "HIGH")
+    ) {
+      return { error: "Invalid task form submission." };
+    }
+
+    const result = await graphql({
+      schema,
+      source: `mutation UpdateTask($id: ID!, $input: UpdateTaskInput!) {
+      updateTask(id: $id, input: $input) { id }
+    }`,
+      variableValues: {
+        id: taskId,
+        input: {
+          title,
+          description,
+          status,
+          priority,
+          dueDate: dueDate || null,
+        },
+      },
+      contextValue: await createGraphQLContext(),
+    });
+
+    const error = result.errors?.[0];
+
+    if (error) {
+      const code = error.extensions.code;
+
+      if (code === "BAD_USER_INPUT" || code === "NOT_FOUND") {
+        return { error: error.message };
+      }
+
+      return { error: "Could not update the task. Please try again." };
     }
 
     revalidatePath(projectPath);
@@ -131,9 +189,13 @@ export default async function ProjectDetailPage({
                     <h3 className="font-medium text-zinc-950 dark:text-zinc-50">
                       {task.title}
                     </h3>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <TaskStatusBadge status={task.status} />
                       <TaskPriorityBadge priority={task.priority} />
+                      <EditTaskForm
+                        task={task}
+                        action={updateTaskAction.bind(null, task.id)}
+                      />
                     </div>
                   </div>
                   <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-400">

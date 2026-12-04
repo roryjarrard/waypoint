@@ -7,6 +7,7 @@ import {
   createProject,
   createTask,
   updateProjectForOwner,
+  updateTaskForOwner,
   getProjectByIdForOwner,
   getProjectsByOwnerId,
   getTasksByProjectIdForOwner,
@@ -17,6 +18,7 @@ export type GraphQLDataAccess = {
   createProject: typeof createProject;
   createTask: typeof createTask;
   updateProjectForOwner: typeof updateProjectForOwner;
+  updateTaskForOwner: typeof updateTaskForOwner;
   getProjectsByOwnerId: typeof getProjectsByOwnerId;
   getProjectByIdForOwner: typeof getProjectByIdForOwner;
   getTasksByProjectIdForOwner: typeof getTasksByProjectIdForOwner;
@@ -45,6 +47,7 @@ export async function createGraphQLContext(): Promise<GraphQLContext> {
       createProject,
       createTask,
       updateProjectForOwner,
+      updateTaskForOwner,
       getProjectsByOwnerId,
       getProjectByIdForOwner,
       getTasksByProjectIdForOwner,

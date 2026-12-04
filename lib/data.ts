@@ -127,6 +127,28 @@ export async function updateProjectForOwner(
   return projects[0] ? mapProject(projects[0]) : null;
 }
 
+export async function updateTaskForOwner(
+  ownerId: string,
+  taskId: string,
+  input: {
+    title?: string;
+    description?: string | null;
+    status?: PrismaTask["status"];
+    priority?: PrismaTask["priority"];
+    dueDate?: Date | null;
+  },
+): Promise<Task | null> {
+  const tasks = await prisma.task.updateManyAndReturn({
+    where: {
+      id: taskId,
+      project: { ownerId },
+    },
+    data: input,
+  });
+
+  return tasks[0] ? mapTask(tasks[0]) : null;
+}
+
 export async function deleteProjectForOwner(
   ownerId: string,
   projectId: string,
