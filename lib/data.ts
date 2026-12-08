@@ -75,6 +75,31 @@ export async function createProject(
   return mapProject(project);
 }
 
+export async function createTask(
+  ownerId: string,
+  input: {
+    projectId: string;
+    title: string;
+    description?: string | null;
+    priority?: PrismaTask["priority"];
+    dueDate?: Date | null;
+  },
+): Promise<Task> {
+  const task = await prisma.task.create({
+    data: {
+      project: {
+        connect: { id: input.projectId, ownerId },
+      },
+      title: input.title,
+      description: input.description ?? null,
+      ...(input.priority !== undefined ? { priority: input.priority } : {}),
+      dueDate: input.dueDate ?? null,
+    },
+  });
+
+  return mapTask(task);
+}
+
 export async function getProjectByIdForOwner(
   ownerId: string,
   projectId: string,
@@ -102,6 +127,28 @@ export async function updateProjectForOwner(
   return projects[0] ? mapProject(projects[0]) : null;
 }
 
+export async function updateTaskForOwner(
+  ownerId: string,
+  taskId: string,
+  input: {
+    title?: string;
+    description?: string | null;
+    status?: PrismaTask["status"];
+    priority?: PrismaTask["priority"];
+    dueDate?: Date | null;
+  },
+): Promise<Task | null> {
+  const tasks = await prisma.task.updateManyAndReturn({
+    where: {
+      id: taskId,
+      project: { ownerId },
+    },
+    data: input,
+  });
+
+  return tasks[0] ? mapTask(tasks[0]) : null;
+}
+
 export async function deleteProjectForOwner(
   ownerId: string,
   projectId: string,
@@ -110,6 +157,20 @@ export async function deleteProjectForOwner(
     where: {
       id: projectId,
       ownerId,
+    },
+  });
+
+  return result.count > 0;
+}
+
+export async function deleteTaskForOwner(
+  ownerId: string,
+  taskId: string,
+): Promise<boolean> {
+  const result = await prisma.task.deleteMany({
+    where: {
+      id: taskId,
+      project: { ownerId },
     },
   });
 

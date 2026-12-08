@@ -33,6 +33,15 @@ function updateContext(
       async deleteProjectForOwner() {
         throw new Error("Unexpected delete");
       },
+      async createTask() {
+        throw new Error("Unexpected task create");
+      },
+      async updateTaskForOwner() {
+        throw new Error("Unexpected task update");
+      },
+      async deleteTaskForOwner() {
+        throw new Error("Unexpected task delete");
+      },
     },
   };
 }
@@ -177,6 +186,15 @@ test("projects uses the trusted context user ID", async () => {
       async deleteProjectForOwner() {
         throw new Error("Unexpected delete");
       },
+      async createTask() {
+        throw new Error("Unexpected task create");
+      },
+      async updateTaskForOwner() {
+        throw new Error("Unexpected task update");
+      },
+      async deleteTaskForOwner() {
+        throw new Error("Unexpected task delete");
+      },
     },
   };
 
@@ -210,6 +228,15 @@ test("returns an owned project with its tasks", async () => {
       },
       async getProjectsByOwnerId() {
         return [];
+      },
+      async createTask() {
+        throw new Error("Unexpected task create");
+      },
+      async updateTaskForOwner() {
+        throw new Error("Unexpected task update");
+      },
+      async deleteTaskForOwner() {
+        throw new Error("Unexpected task delete");
       },
 
       async getProjectByIdForOwner(ownerId, projectId) {
@@ -300,6 +327,16 @@ test("does not return a project owned by another user", async () => {
         return [];
       },
 
+      async createTask() {
+        throw new Error("Unexpected task create");
+      },
+      async updateTaskForOwner() {
+        throw new Error("Unexpected task update");
+      },
+      async deleteTaskForOwner() {
+        throw new Error("Unexpected task delete");
+      },
+
       async getProjectByIdForOwner(ownerId, projectId) {
         assert.equal(ownerId, "user-1");
         assert.equal(projectId, "other-project");
@@ -372,6 +409,15 @@ test("createProject validates input and uses the trusted context user ID", async
       async deleteProjectForOwner() {
         throw new Error("Unexpected delete");
       },
+      async createTask() {
+        throw new Error("Unexpected task create");
+      },
+      async updateTaskForOwner() {
+        throw new Error("Unexpected task update");
+      },
+      async deleteTaskForOwner() {
+        throw new Error("Unexpected task delete");
+      },
     },
   };
 
@@ -422,6 +468,15 @@ test("createProject validates input and uses the trusted context user ID", async
         async getTasksByProjectIdForOwner() {
           return [];
         },
+        async createTask() {
+          throw new Error("Unexpected task create");
+        },
+        async updateTaskForOwner() {
+          throw new Error("Unexpected task update");
+        },
+        async deleteTaskForOwner() {
+          throw new Error("Unexpected task delete");
+        },
       },
     };
   }
@@ -469,4 +524,338 @@ test("createProject validates input and uses the trusted context user ID", async
     assert.equal(result.errors?.[0]?.extensions.code, "NOT_FOUND");
     assert.equal(result.data, null);
   });
+});
+
+type DataAccess = GraphQLContext["dataAccess"];
+
+function taskContext(overrides: Partial<DataAccess> = {}): GraphQLContext {
+  const context = updateContext(async () => {
+    throw new Error("Unexpected project update");
+  });
+
+  return {
+    ...context,
+    dataAccess: {
+      ...context.dataAccess,
+      ...overrides,
+    },
+  };
+}
+
+const taskFixture = {
+  id: "task-1",
+  projectId: "project-1",
+  title: "Original task",
+  description: "Original description",
+  status: "todo" as const,
+  priority: "medium" as const,
+  dueDate: null,
+  createdAt: "2026-12-08T00:00:00.000Z",
+  updatedAt: "2026-12-08T00:00:00.000Z",
+};
+
+const createTaskSource = `
+  mutation CreateTask($input: CreateTaskInput!) {
+    createTask(input: $input) { id title }
+  }
+`;
+
+const updateTaskSource = `
+  mutation UpdateTask($id: ID!, $input: UpdateTaskInput!) {
+    updateTask(id: $id, input: $input) { id }
+  }
+`;
+
+const deleteTaskSource = `
+  mutation DeleteTask($id: ID!) {
+    deleteTask(id: $id)
+  }
+`;
+
+test("createTask trims fields and passes trusted ownership and a UTC date", async () => {
+  let writes = 0;
+
+  const context = taskContext({
+    async createTask(ownerId, input) {
+      writes++;
+      assert.equal(ownerId, "user-1");
+      assert.deepEqual(input, {
+        projectId: "project-1",
+        title: "New task",
+        description: "Details",
+        priority: "HIGH",
+        dueDate: new Date("2026-12-20T00:00:00.000Z"),
+      });
+
+      return { ...taskFixture, title: input.title };
+    },
+  });
+
+  const result = await graphql({
+    schema,
+    source: createTaskSource,
+    contextValue: context,
+    variableValues: {
+      input: {
+        projectId: "project-1",
+        title: "  New task  ",
+        description: "  Details  ",
+        priority: "HIGH",
+        dueDate: "2026-12-20",
+      },
+    },
+  });
+
+  assert.equal(result.errors, undefined);
+  assert.equal(writes, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.data)), {
+    createTask: { id: "task-1", title: "New task" },
+  });
+});
+
+test("createTask handles omitted optional fields", async () => {
+  let writes = 0;
+
+  const context = taskContext({
+    async createTask(ownerId, input) {
+      writes++;
+      assert.equal(ownerId, "user-1");
+      assert.deepEqual(input, {
+        projectId: "project-1",
+        title: "New task",
+        description: null,
+        dueDate: null,
+      });
+
+      return { ...taskFixture, title: input.title };
+    },
+  });
+
+  const result = await graphql({
+    schema,
+    source: createTaskSource,
+    contextValue: context,
+    variableValues: {
+      input: { projectId: "project-1", title: "New task" },
+    },
+  });
+
+  assert.equal(result.errors, undefined);
+  assert.equal(writes, 1);
+});
+
+test("createTask rejects invalid input before writing", async () => {
+  let writes = 0;
+
+  const context = taskContext({
+    async createTask() {
+      writes++;
+      return taskFixture;
+    },
+  });
+
+  for (const invalid of [
+    { title: "   " },
+    { title: "x".repeat(121) },
+    { description: "x".repeat(501) },
+    { dueDate: "2026-02-30" },
+    { dueDate: "12/20/2026" },
+    { dueDate: "" },
+  ]) {
+    const result = await graphql({
+      schema,
+      source: createTaskSource,
+      contextValue: context,
+      variableValues: {
+        input: {
+          projectId: "project-1",
+          title: "Valid title",
+          ...invalid,
+        },
+      },
+    });
+
+    assert.equal(
+      result.errors?.[0]?.extensions.code,
+      "BAD_USER_INPUT",
+      JSON.stringify(invalid),
+    );
+  }
+
+  assert.equal(writes, 0);
+});
+
+test("updateTask normalizes supplied fields and preserves omitted fields", async () => {
+  const cases = [
+    {
+      input: { title: "  Revised  " },
+      expected: { title: "Revised" },
+    },
+    {
+      input: { description: "  Details  " },
+      expected: { description: "Details" },
+    },
+    {
+      input: { description: null },
+      expected: { description: null },
+    },
+    {
+      input: { description: "   " },
+      expected: { description: null },
+    },
+    {
+      input: { status: "IN_PROGRESS", priority: "HIGH" },
+      expected: { status: "IN_PROGRESS", priority: "HIGH" },
+    },
+    {
+      input: { dueDate: "2028-02-29" },
+      expected: { dueDate: new Date("2028-02-29T00:00:00.000Z") },
+    },
+    {
+      input: { dueDate: null },
+      expected: { dueDate: null },
+    },
+  ];
+
+  for (const { input, expected } of cases) {
+    let writes = 0;
+
+    const context = taskContext({
+      async updateTaskForOwner(ownerId, taskId, update) {
+        writes++;
+        assert.equal(ownerId, "user-1");
+        assert.equal(taskId, "task-1");
+        assert.deepEqual(update, expected);
+        return taskFixture;
+      },
+    });
+
+    const result = await graphql({
+      schema,
+      source: updateTaskSource,
+      contextValue: context,
+      variableValues: { id: "task-1", input },
+    });
+
+    assert.equal(result.errors, undefined);
+    assert.equal(writes, 1);
+    assert.deepEqual(JSON.parse(JSON.stringify(result.data)), {
+      updateTask: { id: "task-1" },
+    });
+  }
+});
+
+test("updateTask rejects invalid input before writing", async () => {
+  let writes = 0;
+
+  const context = taskContext({
+    async updateTaskForOwner() {
+      writes++;
+      return taskFixture;
+    },
+  });
+
+  for (const input of [
+    {},
+    { title: null },
+    { title: "   " },
+    { title: "x".repeat(121) },
+    { description: "x".repeat(501) },
+    { status: null },
+    { priority: null },
+    { dueDate: "2026-02-29" },
+    { dueDate: "invalid" },
+  ]) {
+    const result = await graphql({
+      schema,
+      source: updateTaskSource,
+      contextValue: context,
+      variableValues: { id: "task-1", input },
+    });
+
+    assert.equal(
+      result.errors?.[0]?.extensions.code,
+      "BAD_USER_INPUT",
+      JSON.stringify(input),
+    );
+  }
+
+  assert.equal(writes, 0);
+});
+
+test("updateTask returns NOT_FOUND when data access finds no owned task", async () => {
+  let writes = 0;
+
+  const context = taskContext({
+    async updateTaskForOwner(ownerId, taskId) {
+      writes++;
+      assert.equal(ownerId, "user-1");
+      assert.equal(taskId, "other-task");
+      return null;
+    },
+  });
+
+  const result = await graphql({
+    schema,
+    source: updateTaskSource,
+    contextValue: context,
+    variableValues: {
+      id: "other-task",
+      input: { title: "Revised" },
+    },
+  });
+
+  assert.equal(writes, 1);
+  assert.equal(result.errors?.[0]?.extensions.code, "NOT_FOUND");
+  assert.equal(result.data, null);
+});
+
+test("deleteTask passes trusted ownership and returns true", async () => {
+  let writes = 0;
+
+  const context = taskContext({
+    async deleteTaskForOwner(ownerId, taskId) {
+      writes++;
+      assert.equal(ownerId, "user-1");
+      assert.equal(taskId, "task-1");
+      return true;
+    },
+  });
+
+  const result = await graphql({
+    schema,
+    source: deleteTaskSource,
+    contextValue: context,
+    variableValues: { id: "task-1" },
+  });
+
+  assert.equal(result.errors, undefined);
+  assert.equal(writes, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.data)), {
+    deleteTask: true,
+  });
+});
+
+test("deleteTask returns NOT_FOUND when data access deletes nothing", async () => {
+  let writes = 0;
+
+  const context = taskContext({
+    async deleteTaskForOwner(ownerId, taskId) {
+      writes++;
+      assert.equal(ownerId, "user-1");
+      assert.equal(taskId, "other-task");
+      return false;
+    },
+  });
+
+  const result = await graphql({
+    schema,
+    source: deleteTaskSource,
+    contextValue: context,
+    variableValues: { id: "other-task" },
+  });
+
+  assert.equal(writes, 1);
+  assert.equal(result.errors?.[0]?.extensions.code, "NOT_FOUND");
+  assert.equal(result.data, null);
 });
