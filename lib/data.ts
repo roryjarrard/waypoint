@@ -163,6 +163,20 @@ export async function deleteProjectForOwner(
   return result.count > 0;
 }
 
+export async function deleteTaskForOwner(
+  ownerId: string,
+  taskId: string,
+): Promise<boolean> {
+  const result = await prisma.task.deleteMany({
+    where: {
+      id: taskId,
+      project: { ownerId },
+    },
+  });
+
+  return result.count > 0;
+}
+
 export async function getTasksByProjectIdForOwner(
   ownerId: string,
   projectId: string,

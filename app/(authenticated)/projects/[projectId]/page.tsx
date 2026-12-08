@@ -15,6 +15,7 @@ import { createGraphQLContext } from "@/lib/graphql/context";
 import { graphql } from "graphql";
 import { revalidatePath } from "next/cache";
 import { EditTaskForm } from "@/components/EditTaskForm";
+import { DeleteTaskButton } from "@/components/DeleteTaskButton";
 
 export default async function ProjectDetailPage({
   params,
@@ -212,6 +213,14 @@ export default async function ProjectDetailPage({
                       })}
                     </p>
                   )}
+
+                  <div className="self-start">
+                    <DeleteTaskButton
+                      projectId={project.id}
+                      taskId={task.id}
+                      taskTitle={task.title}
+                    />
+                  </div>
                 </li>
               ))}
             </ul>

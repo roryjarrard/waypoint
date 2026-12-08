@@ -12,6 +12,7 @@ import {
   getProjectsByOwnerId,
   getTasksByProjectIdForOwner,
   deleteProjectForOwner,
+  deleteTaskForOwner,
 } from "@/lib/data";
 
 export type GraphQLDataAccess = {
@@ -23,6 +24,7 @@ export type GraphQLDataAccess = {
   getProjectByIdForOwner: typeof getProjectByIdForOwner;
   getTasksByProjectIdForOwner: typeof getTasksByProjectIdForOwner;
   deleteProjectForOwner: typeof deleteProjectForOwner;
+  deleteTaskForOwner: typeof deleteTaskForOwner;
 };
 
 export type GraphQLContext = {
@@ -52,6 +54,7 @@ export async function createGraphQLContext(): Promise<GraphQLContext> {
       getProjectByIdForOwner,
       getTasksByProjectIdForOwner,
       deleteProjectForOwner,
+      deleteTaskForOwner,
     },
   };
 }

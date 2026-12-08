@@ -77,6 +77,7 @@ export const schema = createSchema<GraphQLContext>({
       updateProject(id: ID!, input: UpdateProjectInput!): Project!
       deleteProject(id: ID!): Boolean!
       updateTask(id: ID!, input: UpdateTaskInput!): Task!
+      deleteTask(id: ID!): Boolean!
     }
 
     type Project {
@@ -345,6 +346,20 @@ export const schema = createSchema<GraphQLContext>({
         }
 
         return task;
+      },
+      deleteTask: async (_parent, args: { id: string }, context) => {
+        const deleted = await context.dataAccess.deleteTaskForOwner(
+          context.userId,
+          args.id,
+        );
+
+        if (!deleted) {
+          throw new GraphQLError("Task not found.", {
+            extensions: { code: "NOT_FOUND" },
+          });
+        }
+
+        return true;
       },
     },
     Query: {
