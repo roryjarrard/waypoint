@@ -4,6 +4,18 @@ Waypoint is a focused project and task management application for individuals. I
 
 See [`docs/product.md`](docs/product.md) for full product scope and [`docs/data-persistence.md`](docs/data-persistence.md) for persistence architecture. Additional standards will be added to `docs/` as the project evolves — check there before making changes.
 
+## Live Demo
+
+[Try Waypoint](https://waypoint-rho-two.vercel.app)
+
+Sign in with the demo account to explore two sample projects and their tasks.
+
+- **Email:** `demo@waypoint.example`
+- **Password:** `WaypointDemo2026!`
+
+This account is shared. Changes to its projects and tasks are visible to
+other visitors. Please use sample information only.
+
 ## Tech Stack
 
 - [Next.js](https://nextjs.org) (App Router) with React 19
@@ -100,17 +112,16 @@ Request identity comes from server-side configuration. It is not accepted from G
 
 ## Project Status
 
-Waypoint has established its initial project and task domain, PostgreSQL
-persistence through Prisma, and a GraphQL API for reading projects and tasks.
+Waypoint supports authenticated project and task management using Next.js,
+GraphQL Yoga, Prisma, and PostgreSQL.
 
-Firebase Authentication supports email/password registration and sign-in,
-HTTP-only server sessions, protected application routes, sign-out, and
-automatic mapping from a Firebase identity to Waypoint’s internal user UUID.
-Project and task reads are scoped to the authenticated user.
+Users can create, edit, and delete projects, and manage tasks with titles,
+descriptions, statuses, priorities, and optional due dates. Task creation and
+editing use modal forms, and deletion requires confirmation.
 
-Authenticated users can create, edit, and delete their own projects. Project
-writes use GraphQL mutations, and deletion includes a confirmation step.
-Deleting a project also deletes its associated tasks.
+Firebase Authentication provides email/password registration and sign-in,
+HTTP-only server sessions, protected application routes, and sign-out.
+Project and task reads and writes are scoped to the authenticated user.
 
-The next feature is task creation and management. GraphQL code generation and
-Zustand remain deferred until they provide clear value.
+The GraphQL test suite contains 18 passing tests. GraphQL code generation
+and Zustand remain deferred until they provide clear value.
