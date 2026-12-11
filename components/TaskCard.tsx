@@ -2,7 +2,6 @@ import type { Task } from "@/lib/types";
 
 import { EditTaskForm } from "./EditTaskForm";
 import { TaskPriorityBadge } from "./TaskPriorityBadge";
-import { TaskStatusBadge } from "./TaskStatusBadge";
 import { DeleteTaskButton } from "./DeleteTaskButton";
 import { ComponentProps } from "react";
 import { TaskStatusSelect } from "./TaskStatusSelect";
