@@ -117,7 +117,9 @@ GraphQL Yoga, Prisma, and PostgreSQL.
 
 Users can create, edit, and delete projects, and manage tasks with titles,
 descriptions, statuses, priorities, and optional due dates. Task creation and
-editing use modal forms, and deletion requires confirmation.
+editing use modal forms, and deletion requires confirmation. Change task status 
+directly from a card, filter by status or priority, hide completed tasks, and 
+sort by due date.
 
 Firebase Authentication provides email/password registration and sign-in,
 HTTP-only server sessions, protected application routes, and sign-out.
