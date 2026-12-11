@@ -13,6 +13,7 @@ import { createGraphQLContext } from "@/lib/graphql/context";
 import { graphql } from "graphql";
 import { revalidatePath } from "next/cache";
 import { TaskCard } from "@/components/TaskCard";
+import { TaskList } from "@/components/TaskList";
 
 export default async function ProjectDetailPage({
   params,
@@ -215,17 +216,19 @@ export default async function ProjectDetailPage({
               No tasks yet.
             </p>
           ) : (
-            <ul className="flex flex-col gap-3">
-              {projectTasks.map((task) => (
-                <TaskCard
-                  key={task.id}
-                  task={task}
-                  projectId={project.id}
-                  editAction={updateTaskAction.bind(null, task.id)}
-                  statusAction={updateTaskStatusAction.bind(null, task.id)}
-                />
-              ))}
-            </ul>
+            <TaskList
+              entries={projectTasks.map((task) => ({
+                task,
+                card: (
+                  <TaskCard
+                    task={task}
+                    projectId={project.id}
+                    editAction={updateTaskAction.bind(null, task.id)}
+                    statusAction={updateTaskStatusAction.bind(null, task.id)}
+                  />
+                ),
+              }))}
+            />
           )}
         </section>
       </ProjectDetailView>
