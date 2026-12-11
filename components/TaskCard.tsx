@@ -5,25 +5,33 @@ import { TaskPriorityBadge } from "./TaskPriorityBadge";
 import { TaskStatusBadge } from "./TaskStatusBadge";
 import { DeleteTaskButton } from "./DeleteTaskButton";
 import { ComponentProps } from "react";
+import { TaskStatusSelect } from "./TaskStatusSelect";
 
 type TaskCardProps = {
   task: Task;
   projectId: string;
   editAction: ComponentProps<typeof EditTaskForm>["action"];
+  statusAction: (status: string) => Promise<{ error: string | null }>;
 };
 
-export function TaskCard({ task, projectId, editAction }: TaskCardProps) {
+export function TaskCard({
+  task,
+  projectId,
+  editAction,
+  statusAction,
+}: TaskCardProps) {
   return (
-    <li
-      key={task.id}
-      className="flex flex-col gap-2 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800"
-    >
+    <li className="flex flex-col gap-2 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-medium text-zinc-950 dark:text-zinc-50">
           {task.title}
         </h3>
         <div className="flex flex-wrap items-center gap-2">
-          <TaskStatusBadge status={task.status} />
+          <TaskStatusSelect
+            status={task.status}
+            taskTitle={task.title}
+            statusAction={statusAction}
+          />
           <TaskPriorityBadge priority={task.priority} />
           <EditTaskForm task={task} action={editAction} />
         </div>

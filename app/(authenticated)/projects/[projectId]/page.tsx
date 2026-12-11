@@ -130,6 +130,44 @@ export default async function ProjectDetailPage({
     return { error: null };
   }
 
+  async function updateTaskStatusAction(
+    taskId: string,
+    status: string,
+  ): Promise<{ error: string | null }> {
+    "use server";
+
+    if (status !== "TODO" && status !== "IN_PROGRESS" && status !== "DONE") {
+      return { error: "Invalid task status." };
+    }
+
+    const result = await graphql({
+      schema,
+      source: `mutation UpdateTaskStatus($id: ID!, $input: UpdateTaskInput!) {
+      updateTask(id: $id, input: $input) { id }
+    }`,
+      variableValues: {
+        id: taskId,
+        input: { status },
+      },
+      contextValue: await createGraphQLContext(),
+    });
+
+    const error = result.errors?.[0];
+
+    if (error) {
+      const code = error.extensions.code;
+
+      if (code === "BAD_USER_INPUT" || code === "NOT_FOUND") {
+        return { error: error.message };
+      }
+
+      return { error: "Could not update the task status. Please try again." };
+    }
+
+    revalidatePath(projectPath);
+    return { error: null };
+  }
+
   const user = await getCurrentUser();
 
   if (!user) {
@@ -184,6 +222,7 @@ export default async function ProjectDetailPage({
                   task={task}
                   projectId={project.id}
                   editAction={updateTaskAction.bind(null, task.id)}
+                  statusAction={updateTaskStatusAction.bind(null, task.id)}
                 />
               ))}
             </ul>
