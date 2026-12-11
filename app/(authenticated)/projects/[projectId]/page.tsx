@@ -2,8 +2,6 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { ProjectDetailView } from "@/components/ProjectDetailView";
-import { TaskPriorityBadge } from "@/components/TaskPriorityBadge";
-import { TaskStatusBadge } from "@/components/TaskStatusBadge";
 import { getCurrentUser } from "@/lib/auth/get-current-user";
 import {
   getProjectByIdForOwner,
@@ -14,8 +12,7 @@ import { schema } from "@/lib/graphql/schema";
 import { createGraphQLContext } from "@/lib/graphql/context";
 import { graphql } from "graphql";
 import { revalidatePath } from "next/cache";
-import { EditTaskForm } from "@/components/EditTaskForm";
-import { DeleteTaskButton } from "@/components/DeleteTaskButton";
+import { TaskCard } from "@/components/TaskCard";
 
 export default async function ProjectDetailPage({
   params,
@@ -133,6 +130,44 @@ export default async function ProjectDetailPage({
     return { error: null };
   }
 
+  async function updateTaskStatusAction(
+    taskId: string,
+    status: string,
+  ): Promise<{ error: string | null }> {
+    "use server";
+
+    if (status !== "TODO" && status !== "IN_PROGRESS" && status !== "DONE") {
+      return { error: "Invalid task status." };
+    }
+
+    const result = await graphql({
+      schema,
+      source: `mutation UpdateTaskStatus($id: ID!, $input: UpdateTaskInput!) {
+      updateTask(id: $id, input: $input) { id }
+    }`,
+      variableValues: {
+        id: taskId,
+        input: { status },
+      },
+      contextValue: await createGraphQLContext(),
+    });
+
+    const error = result.errors?.[0];
+
+    if (error) {
+      const code = error.extensions.code;
+
+      if (code === "BAD_USER_INPUT" || code === "NOT_FOUND") {
+        return { error: error.message };
+      }
+
+      return { error: "Could not update the task status. Please try again." };
+    }
+
+    revalidatePath(projectPath);
+    return { error: null };
+  }
+
   const user = await getCurrentUser();
 
   if (!user) {
@@ -182,46 +217,13 @@ export default async function ProjectDetailPage({
           ) : (
             <ul className="flex flex-col gap-3">
               {projectTasks.map((task) => (
-                <li
+                <TaskCard
                   key={task.id}
-                  className="flex flex-col gap-2 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="font-medium text-zinc-950 dark:text-zinc-50">
-                      {task.title}
-                    </h3>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <TaskStatusBadge status={task.status} />
-                      <TaskPriorityBadge priority={task.priority} />
-                      <EditTaskForm
-                        task={task}
-                        action={updateTaskAction.bind(null, task.id)}
-                      />
-                    </div>
-                  </div>
-                  <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-                    {task.description}
-                  </p>
-                  {task.dueDate && (
-                    <p className="text-xs text-zinc-500 dark:text-zinc-500">
-                      Due{" "}
-                      {new Date(task.dueDate).toLocaleDateString(undefined, {
-                        month: "short",
-                        day: "numeric",
-                        year: "numeric",
-                        timeZone: "UTC",
-                      })}
-                    </p>
-                  )}
-
-                  <div className="self-start">
-                    <DeleteTaskButton
-                      projectId={project.id}
-                      taskId={task.id}
-                      taskTitle={task.title}
-                    />
-                  </div>
-                </li>
+                  task={task}
+                  projectId={project.id}
+                  editAction={updateTaskAction.bind(null, task.id)}
+                  statusAction={updateTaskStatusAction.bind(null, task.id)}
+                />
               ))}
             </ul>
           )}
