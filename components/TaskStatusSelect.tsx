@@ -43,7 +43,7 @@ export function TaskStatusSelect({
         value={statusValues[status]}
         disabled={isPending}
         onChange={(event) => saveStatus(event.currentTarget.value)}
-        className="rounded-md border border-zinc-300 bg-white px-2 py-1 text-sm text-zinc-950 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50"
+        className="	min-h-11 max-w-full rounded-lg border border-outline bg-canvas px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
       >
         <option value="TODO">Todo</option>
         <option value="IN_PROGRESS">In progress</option>

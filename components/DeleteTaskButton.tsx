@@ -19,7 +19,7 @@ export function DeleteTaskButton(props: DeleteTaskButtonProps) {
         type="button"
         onClick={() => setConfirming(true)}
         aria-label={`Delete ${props.taskTitle}`}
-        className="rounded border border-red-600 px-3 py-1 text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950"
+        className="min-h-11 rounded-md px-3 text-sm font-medium text-muted hover:bg-canvas hover:text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent dark:hover:text-red-400"
       >
         Delete
       </button>
