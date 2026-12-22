@@ -185,53 +185,67 @@ export default async function ProjectDetailPage({
   const projectTasks = await getTasksByProjectIdForOwner(user.id, project.id);
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-6 py-12">
-      <Link
-        href="/dashboard"
-        className="text-sm font-medium text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50"
-      >
-        &larr; Back to dashboard
-      </Link>
+    <main className="flex flex-1 flex-col bg-canvas text-ink">
+      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-4 py-8 sm:px-6 sm:py-12">
+        <Link
+          href="/dashboard"
+          className="self-start rounded-sm text-sm font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+        >
+          &larr; Back to dashboard
+        </Link>
 
-      <ProjectDetailView project={project}>
-        <div className="flex flex-col gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
-            {project.name}
-          </h1>
-          <p className="text-base leading-7 text-zinc-600 dark:text-zinc-400">
-            {project.description}
-          </p>
-        </div>
+        <ProjectDetailView project={project}>
+          <header className="flex flex-col items-start gap-5 border-b border-outline pb-6 sm:flex-row sm:justify-between">
+            <div className="min-w-0">
+              <h1 className="text-3xl font-semibold tracking-tight wrap-break-word sm:text-4xl">
+                {project.name}
+              </h1>
 
-        <section className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+              {project.description && (
+                <p className="mt-2 max-w-2xl leading-7 wrap-break-word text-muted">
+                  {project.description}
+                </p>
+              )}
+            </div>
+
+            <div className="shrink-0">
+              <CreateTaskForm action={createTaskAction} />
+            </div>
+          </header>
+
+          <section
+            aria-labelledby="project-tasks-heading"
+            className="flex flex-col gap-4"
+          >
+            <h2
+              id="project-tasks-heading"
+              className="text-xl font-semibold tracking-tight"
+            >
               Tasks
             </h2>
-            <CreateTaskForm action={createTaskAction} />
-          </div>
 
-          {projectTasks.length === 0 ? (
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">
-              No tasks yet.
-            </p>
-          ) : (
-            <TaskList
-              entries={projectTasks.map((task) => ({
-                task,
-                card: (
-                  <TaskCard
-                    task={task}
-                    projectId={project.id}
-                    editAction={updateTaskAction.bind(null, task.id)}
-                    statusAction={updateTaskStatusAction.bind(null, task.id)}
-                  />
-                ),
-              }))}
-            />
-          )}
-        </section>
-      </ProjectDetailView>
+            {projectTasks.length === 0 ? (
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                No tasks yet.
+              </p>
+            ) : (
+              <TaskList
+                entries={projectTasks.map((task) => ({
+                  task,
+                  card: (
+                    <TaskCard
+                      task={task}
+                      projectId={project.id}
+                      editAction={updateTaskAction.bind(null, task.id)}
+                      statusAction={updateTaskStatusAction.bind(null, task.id)}
+                    />
+                  ),
+                }))}
+              />
+            )}
+          </section>
+        </ProjectDetailView>
+      </div>
     </main>
   );
 }

@@ -36,12 +36,15 @@ export function TaskList({ entries }: TaskListProps) {
   }
 
   const selectClassName =
-    "rounded-md border border-zinc-300 bg-white px-2 py-1 dark:border-zinc-700 dark:bg-zinc-900";
+    "min-h-11 w-full rounded-lg border border-outline bg-canvas px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+
+  const filterLabelClassName =
+    "flex min-w-0 flex-[1_1_9rem] flex-col gap-1.5 text-xs font-medium text-muted";
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        <label className="flex items-center gap-2">
+      <div className="flex flex-wrap items-end gap-3 rounded-xl border border-outline bg-surface p-3 sm:p-4">
+        <label className={filterLabelClassName}>
           Status
           <select
             className={selectClassName}
@@ -62,7 +65,7 @@ export function TaskList({ entries }: TaskListProps) {
           </select>
         </label>
 
-        <label className="flex items-center gap-2">
+        <label className={filterLabelClassName}>
           Priority
           <select
             className={selectClassName}
@@ -78,7 +81,7 @@ export function TaskList({ entries }: TaskListProps) {
           </select>
         </label>
 
-        <label className="flex items-center gap-2">
+        <label className={filterLabelClassName}>
           Sort by
           <select
             className={selectClassName}
@@ -92,8 +95,9 @@ export function TaskList({ entries }: TaskListProps) {
           </select>
         </label>
 
-        <label className="flex items-center gap-2">
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 px-1 text-sm font-medium text-ink">
           <input
+            className="size-4 accent-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             type="checkbox"
             checked={hideCompleted}
             onChange={(event) => {

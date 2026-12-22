@@ -69,7 +69,7 @@ export function EditTaskForm({
         type="button"
         onClick={openDialog}
         aria-label={`Edit ${task.title}`}
-        className="rounded border border-zinc-300 px-3 py-1 text-sm dark:border-zinc-700"
+        className="min-h-11 rounded-md px-3 text-sm font-medium text-muted hover:bg-canvas hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         Edit
       </button>

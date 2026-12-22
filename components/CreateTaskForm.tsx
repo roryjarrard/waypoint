@@ -41,7 +41,7 @@ export function CreateTaskForm({
       <button
         type="button"
         onClick={() => dialogRef.current?.showModal()}
-        className="rounded bg-zinc-900 px-4 py-2 text-sm font-medium text-white dark:bg-zinc-100 dark:text-zinc-900"
+        className="inline-flex min-h-11 items-center rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
       >
         Add Task
       </button>
